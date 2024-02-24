@@ -30,16 +30,18 @@ CatalogRegistry registry = new CatalogRegistry();
 // Optionally register catalog implementations to registry
 // Create a query session
 QuerySession session = new QuerySession(registry);
-String query = "SELECT CONCAT('Value from result set 1 ', x.Value) resultSet1 FROM range(1, 3) x "
-				+ "SELECT CONCAT('Value from result set 2 ', x.Value) resultSet2 FROM range(3, 6) x";
+String query = """
+          SELECT CONCAT('Value from result set 1 ', x.Value) resultSet1 FROM range(1, 3) x
+          SELECT CONCAT('Value from result set 2 ', x.Value) resultSet2 FROM range(3, 6) x
+          """;
 
-// Compile our query. 
-// NOTE! This compiled instance can be cached and reused for future queries. 
-CompiledQuery compiledQuery = Payloadbuilder.compile(session,query);
+// Compile our query.
+// NOTE! This compiled instance can be cached and reused for future queries.
+CompiledQuery compiledQuery = Payloadbuilder.compile(session, query);
 
 // Execute our compiled query to get a result
 QueryResult result = compiledQuery.execute(session);
-// Create a JSON output writer with pretty print and thatcombines all result sets into
+// Create a JSON output writer with pretty print and that combines all result sets into
 // one big array
 JsonOutputWriter.JsonSettings settings = new JsonOutputWriterJsonSettings();
 settings.setPrettyPrint(true);

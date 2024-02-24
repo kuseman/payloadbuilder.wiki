@@ -5,6 +5,7 @@
 * [Filesystem](#filesystem)
 * [Elasticsearch](#elasticsearch)
 * [Jdbc](#jdbc)
+* [Http](#http)
 
 ## System
 
@@ -31,8 +32,8 @@ select *
 from sys#es.indices
 ```
 
-These table queries can be implemented by catalogs via `Catalog#getSystemTableDataSource`  
-The system catalog is automatically registered in the session with alias `sys` 
+These table queries can be implemented by catalogs via `Catalog#getSystemTableDataSource`
+The system catalog is automatically registered in the session with alias `sys`
 
 ## Filesystem
 
@@ -69,14 +70,14 @@ Catalog that provides access to elasticsearch.
 
 ### Table Qualified Name
 
-| Parts | Description                                                           | Example                                                                                       | 
+| Parts | Description                                                           | Example                                                                                       |
 |-------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | 1     | Type<br/> Expected catalog properties: <b>endpoint</b>, <b>index</b>  | use es.endpont = 'http://localhost:9200'<br/>use.es.index = 'myIndex'<br/> select * from type |
 | 2     | Index, Type<br/> Expected catalog properties: <b>endpoint</b>         | use es.endpont = 'http://localhost:9200'<br/> select * from myIndex.type                      |
 | 3     | Endpoint, Index, Type                                                 | select * from "http://localhost:9200".myIndex.type                                            |
 | ...   | Not supported                                                         |                                                                                               |
 
-NOTE! For ES versions where type is not longer present the qualified name **_doc** is used. 
+NOTE! For ES versions where type is not longer present the qualified name **_doc** is used.
 
 ### Functions
 
@@ -114,3 +115,115 @@ Fully qualified name is sent to Jdbc as is
 | Name            | Type          | Description                                        | Arguments                     | Example |
 |:----------------|:--------------|:---------------------------------------------------|:------------------------------|---------|
 | query           | Table         | Queries Jdbc with a native query                    | query (String)<br/>parameters (List) Optional parameters for the prepared statement in query | use jdbc.url = 'jdbc://........'<br/>use jdbc.username = 'user'<br/>use jdbc.password = 'pass'<br/><br/>select *<br/>from jdbc#query('select * from table where col1 = ?', array(1337)) |
+
+## Http
+
+Catalog that transforms HTTP requests into table sources.
+
+### Table Qualified Name
+
+The qualified name must be of size 1 and acts as the endpoint to call if the qualifier starts with `http` else the qualifier is treated as a catalog property, this to enable dynamic endpoints since the qualifiers is not expressions.
+
+Ie.
+
+```sql
+select *
+from http#"http://path.to/endpoint" x
+```
+
+or
+
+```sql
+use http.endpoint = 'http://path.to/endpoint' -- this one can be set by Java code to enable configurable endpoints
+select *
+from http#endpoint x
+```
+
+The http requests can be modifed by specifying a set of table source options.
+
+| Option | Description | Example |
+|:-----|:------------|:--------|
+| header."header name"| Provides Http headers to the request. Each option where the first qualified part equals `header` is added as a Http request header | header."Content-Type" = 'application/json' |
+| method | Specifies which Http method that should be used. Supported methods: get/post/put/patch. Default: get | method = 'POST'
+| querypattern | Appends a dynamic/evaluated part to the query of the request. Placeholders can be added here that will hint to the framework that a column is available as predicate/index | querypattern = '/api/v1/ids/{{id}}'<br/>  This will enable column `id` to be used as a predicate or indexed column
+| bodypattern | Body to send in request. See querypattern for placeholder description. | bodypattern = \`{ "filter": { "countryCode": "${@countryCode}", "ids":[ {{id}} ] } }\` <br/>This will enable column `id` to be used as a predicate or indexed column
+| failonnon200 | Should request cause en exception on non 200 response or not. If false then a 0 rows result will be returned. Defaults to: true | failonnon200 = true
+
+**NOTE! If placeholders are used then ALL placeholders in both query and body parts must be processed by either a predicate or an index else a Http datasource cannot be created.
+NOTE! Placeholders must be present as values in payload else predicates (WHERE/JOIN) will be evaluated to false and no result will be returned from query.
+NOTE! Only IN and EQUAL predicate types are supported.**
+
+### Examples
+
+#### Predicate
+
+```sql
+SET @customer = 'tenant-xyz' -- Can be provided by code
+
+SELECT *
+FROM http#"http://path.to.endpoint/api/v1" x
+WITH
+(
+  method = 'GET',
+  header."Accept" = 'application/json',
+  header."x-tenant" = @customer,
+  querypattern = '/products/{{productId}}'
+)
+WHERE x.productId IN ('product-010203', 'product-405060')
+```
+
+This will send a GET request like this:
+```
+GET http://path.to.endpoint/v1/api/products/product-010203,product-405060
+Accept: application/json
+x-tenant: tenant-xyz
+```
+
+#### Index
+
+
+```sql
+use http.orderservice = 'http://orderservice.svc.int.company/api'
+
+SELECT *
+FROM jdbc#query('
+select orderId
+from order
+where createdAt > DATEADD(HOUR, -5, GETUTCDATE())
+') order
+INNER JOIN http#orderservice orderSummary
+WITH
+(
+  method = 'POST',
+  header."Content-Type" = 'application/json',
+  header."Accept" = 'application/json',
+  querypattern = '/orderSummary',
+  bodypattern = '
+  {
+    "query": {
+      "orderIds": [{{orderId}}]
+    }
+  }'
+)
+  ON orderSummary.orderId = order.orderId
+```
+
+This will send a POST request for each batch like this:
+```
+POST http://orderservice.svc.int.company/api/orderSummary
+Accept: application/json
+Content-Type: application/json
+
+{
+  "query": {
+    "orderIds": [100,200,300,400]
+  }
+}
+
+```
+
+### Functions
+
+| Name            | Type          | Description                                        | Arguments                     | Example |
+|:----------------|:--------------|:---------------------------------------------------|:------------------------------|---------|
+| query | Table | Performs a HTTP query. As with table sources this function takes a set of options to customize Http request. <br/> - **header."header-name"** See previous section <br/> - **method** See previous section <br/> - **body** Sets body to send <br/> - **failonnon200** See previous section | endpoint (string) | select * <br/>from http#query(\'http://path.to.endpoint/') x <br/> WITH<br/>(<br/>header."Accept" = 'application/json'<br/>)
