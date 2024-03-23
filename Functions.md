@@ -69,7 +69,6 @@
    - <a href="#aggregate-min">min</a>
    - <a href="#aggregate-object">object</a>
 1. <a href="#table-valued">Table valued</a>
-   - <a href="#table-open_table">open_table</a>
    - <a href="#table-opencsv">opencsv</a>
    - <a href="#table-openjson">openjson</a>
    - <a href="#table-openxml">openxml</a>
@@ -720,12 +719,13 @@
   Currently supported inputs:
   - **Object** which is transformed into a single row table.
   - **Array** where containng elements are `java.lang.Map`'s
+  - **Array** with mixed values will be transformed into a single column (Value) table
   ### *return type*: **Table**
   ### Example
   Transforming a classic json array of maps into a table can be done by using following:
   ```SQL
   SELECT *
-  FROM OPEN_TABLE(TOTABLE(JSON_VALUE('[ { "key": 123 }, { "key": 456 } ]')))
+  FROM (TOTABLE(JSON_VALUE('[ { "key": 123 }, { "key": 456 } ]'))) x
   ```
   Will yield the following result:
   ```
