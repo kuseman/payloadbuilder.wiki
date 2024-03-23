@@ -1027,6 +1027,8 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   } ]
   ```
 
+<a name="table-openjson" />
+
 - ## **openjson**
   Creates a table source from a JSON String expression
   ```SQL
@@ -1111,6 +1113,8 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   "key2" : 456
   } ]
   ```
+
+<a name="table-openxml" />
 
 - ## **openxml**
   Creates a table source from an XML String expression
@@ -1239,7 +1243,6 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   "value" : [ "30", "40" ]
   } ]
   ```
-
 
 <a name="table-range" />
 
