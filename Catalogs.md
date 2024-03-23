@@ -52,7 +52,7 @@ N/A
 |:------------- |:--------------|:---------------------------------------------|:--------------------------------------|-------------------------------------------------------------|
 | list          | Table         | Lists files in provided path                 | path (String) [, recursive (Boolean)] | select *<br/>from fs#list('/tmp', true)                         |
 | file          | Table         | Opens a single file with provided path       | path (String)                         | select *<br/>from table t<br/>cross apply fs#file(t.file) f |
-| contents      | Scalar        | Returns contents of provided path as String  | path (String)                         | select fs#contents('/tmp/file')                             |
+| contents      | Scalar        | Returns contents of provided path as a String. <br/> NOTE! This function returns a `java.io.InputStream` as an **Any** value to be passed to functions that can read those. Ie. openjson/csv/xml functions. The wrapped value fallbaks to reading the file into a String value.    | path (String)                         | select fs#contents('/tmp/file').                             |
 
 ## Elasticsearch
 
@@ -149,9 +149,21 @@ The http requests can be modifed by specifying a set of table source options.
 | bodypattern | Body to send in request. See querypattern for placeholder description. | bodypattern = \`{ "filter": { "countryCode": "${@countryCode}", "ids":[ {{id}} ] } }\` <br/>This will enable column `id` to be used as a predicate or indexed column
 | failonnon200 | Should request cause en exception on non 200 response or not. If false then a 0 rows result will be returned. Defaults to: true | failonnon200 = true
 
-**NOTE! If placeholders are used then ALL placeholders in both query and body parts must be processed by either a predicate or an index else a Http datasource cannot be created.
-NOTE! Placeholders must be present as values in payload else predicates (WHERE/JOIN) will be evaluated to false and no result will be returned from query.
-NOTE! Only IN and EQUAL predicate types are supported.**
+**NOTE! If placeholders are used then ALL placeholders in both query and body parts must be processed by either a predicate or an index else a Http datasource cannot be created.**
+
+**NOTE! Placeholders must be present as values in payload else predicates (WHERE/JOIN) will be evaluated to false and no result will be returned from query.**
+
+**NOTE! Only IN and EQUAL predicate types are supported.**
+
+### Response
+
+Depending on Accept/Content-Type headers in request/response the stream will be processed by core table valued functions.
+ - application/json will be sent to **openjson** function
+ - text/xml will be sent to **openxml** function
+ - text/csv will be sent to **opencsv** function.
+If non matches the response will be transformed into a single row with a body column and a headers column.
+
+Table options are forwarded to core table functions such as xmlPath/jsonPath etc.
 
 ### Examples
 
