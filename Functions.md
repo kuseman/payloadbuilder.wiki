@@ -53,6 +53,8 @@
       - <a href="#typeof">typeof</a>
       - <a href="#toarray">toarray</a>
       - <a href="#totable">totable</a>
+      - <a href="#base64_encode">base64_encode</a>
+      - <a href="#base64_decode">base64_decode</a>
     - <a href="#lambda-functions">Lambda functions</a>
       - <a href="#all">all</a>
       - <a href="#any">any</a>
@@ -68,6 +70,7 @@
    - <a href="#aggregate-max">max</a>
    - <a href="#aggregate-min">min</a>
    - <a href="#aggregate-object">object</a>
+   - <a href="#string_agg">string_agg</a>
 1. <a href="#table-valued">Table valued</a>
    - <a href="#table-opencsv">opencsv</a>
    - <a href="#table-openjson">openjson</a>
@@ -735,6 +738,29 @@
   456
   ```
 
+<a name="base64_encode" />
+
+- ## **base64_encode**
+  Encodes a string to it's base64 representation
+  ```SQL
+  BASE64_ENCODE(<expression>)
+  ```
+  ### *expression*
+  Expression to encode to base64 representation. NOTE! Will be implicitly casted to **String**
+  ### *return type*: **String**
+
+<a name="base64_decode" />
+
+- ## **base64_decode**
+  Decodes input base64 represented string to bytes
+  ```SQL
+  BASE64_DECODE(<expression>)
+  ```
+  ### *expression*
+  Base64 expression to decode to bytes.
+  ### *return type*: byte[] wrapped in **Any**
+  NOTE! If value is a UTF-8 encoded string the resulting bytes value can be casted to a **String**.
+
 <a name="lambda-functions" />
 
 ## Lambda functions
@@ -964,6 +990,20 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   ### *expression*
   Expression to be applied on each row in group
   ### *return type*: Same type as input expression
+
+<a name="string_agg" />
+
+- ## **string_agg**
+  Returns a concated string from input expression applied to each row in group
+  ```SQL
+  STRING_AGG(<expression>, <delimiter_expression>)
+  ```
+  ### *expression*
+  Expression to be applied on each row in group. NOTE! Will be implicitly casted to string
+  ### *delimiter_expression*
+  Delimiter to be applied between each value in *expression*
+  ### *return type*: **String**
+  NOTE! This function can be used in a non aggregated context, for example to aggregate **Array** values.
 
 <a name="table-valued" />
 
