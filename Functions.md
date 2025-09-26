@@ -36,7 +36,7 @@
       - <a href="#isjsonarray">isjsonarray</a>
       - <a href="#isjsonobject">isjsonobject</a>
       - <a href="#json_value">json_value</a>
-    - <a href="#misc-functions">Misc. functions</a>
+    - <a href="#misc-functions">Miscellaneous functions</a>
       - <a href="#array">array</a>
       - <a href="#cast">cast</a>
       - <a href="#coalesce">coalesce</a>
