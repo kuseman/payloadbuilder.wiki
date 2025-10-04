@@ -166,6 +166,91 @@ If non matches the response will be transformed into a single row with a body co
 
 Table options are forwarded to core table functions such as xmlPath/jsonPath etc.
 
+### Mustache Templating
+
+Patterns (queryPattern/bodyPattern) are parsed as mustache templates which means one can build complex POST bodies etc.
+when joining/filtering.
+A model is prepared depending on if predicates and/or index seek keys exists that looks like:
+```json
+{
+  "key1": 123,
+  "Key2": "abc",
+  "@seekValues": [
+     {
+       "id": 1,
+       "type": "def"
+     },
+     {
+       "id": 2,
+       "type": "ghj"
+     }
+  ]
+}
+```
+
+Assuming we are building a query to an http endpoint that accepts a json-like query filter as POST
+The previous model would be genered from a query like this:
+
+```sql
+from catalog#table y
+inner join http#"http://path/to/api" x with
+(
+  method = 'POST',
+  header."Content-Type" = 'application/json',
+  bodypattern = `
+    {
+      "filter": {
+         "key1": {{key1}},
+         "key2": "{{key2}}",
+         "_or_": [
+           {{#@seekValues}}
+           {
+              "id": {{id}},
+              "type": "{{type}}"
+           }
+           {{#iterHasNext}},{{/iterHasNext}}
+           {{/seekValues}}
+         ]
+      }
+    }   
+  `
+)
+  ON x.key1 = 123           (Predicate)
+  AND x.key2 = 'abc'        (Predicate)
+  AND x.id = y.id           (Index key)
+  AND x.type = y.type       (Index key)
+```
+
+And the http request would look like the following (for the first batch):
+```
+POST http://path/to/api
+Content-Type: application/json
+
+{
+  "filter": {
+    "key1": 123,
+    "key2": "abc",
+    "_or_": [
+      {
+        "id": 1,
+        "type": "def"
+      },
+      {
+        "id": 2,
+        "type": "ghj"
+      }
+    ]
+  }
+}  
+```
+A set of custom mustache functions are available
+
+| Name            | Description | Example |
+|:----------------|:--------------|:---------------------------------------------------|
+| iterHasNext     | A marker inserted in sequences to tell if there are more elements coming, this to overcome hurdle with commas in json etc. | {{#iterHasNext}},{{/iterHasNext}} |
+| toJsonArray    | Extension to a field that turns the value into a JSON array with escaping etc. Note! Function inserts brackets. | "values": {{field#toJsonArray}} |
+| Join    | Extension to a field that joins it's values if the value is a sequence. Default delimiter is a comma but can be specified with a colon and delimiter. | {{field#Join}}  {{field#join:;}} |
+
 ### Examples
 
 #### Predicate
