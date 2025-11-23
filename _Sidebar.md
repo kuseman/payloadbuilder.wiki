@@ -3,5 +3,10 @@
 * [SQL Grammar](https://github.com/kuseman/payloadbuilder/wiki/SQL-Grammar)
   - [Expressions](https://github.com/kuseman/payloadbuilder/wiki/Expressions)
 * [Functions](https://github.com/kuseman/payloadbuilder/wiki/Functions)
-* [Catalogs](https://github.com/kuseman/payloadbuilder/wiki/Catalogs)
+* Catalogs
+  - [System](https://github.com/kuseman/payloadbuilder/wiki/Catalogs/System)
+  - [Filesystem](https://github.com/kuseman/payloadbuilder/wiki/Catalogs/Filesystem)
+  - [Elasticsearch](https://github.com/kuseman/payloadbuilder/wiki/Catalogs/Elasticsearch)
+  - [Jdbc](https://github.com/kuseman/payloadbuilder/wiki/Catalogs/Jdbc)
+  - [Http](https://github.com/kuseman/payloadbuilder/wiki/Catalogs/Http)
 * [Settings](https://github.com/kuseman/payloadbuilder/wiki/Settings)
