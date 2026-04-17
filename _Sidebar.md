@@ -9,4 +9,5 @@
   - [Elasticsearch](https://github.com/kuseman/payloadbuilder/wiki/CatalogElasticsearch)
   - [Jdbc](https://github.com/kuseman/payloadbuilder/wiki/CatalogJdbc)
   - [Http](https://github.com/kuseman/payloadbuilder/wiki/CatalogHttp)
+  - [Kafka](https://github.com/kuseman/payloadbuilder/wiki/CatalogKafka)
 * [Settings](https://github.com/kuseman/payloadbuilder/wiki/Settings)
