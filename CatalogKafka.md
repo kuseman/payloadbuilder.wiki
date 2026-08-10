@@ -49,6 +49,39 @@ from kafka#topic
 | on_error | `fail` | Deserialization error handling: `fail`, `skip`, `null` |
 | poll_timeout | `1000` | Kafka poll timeout in milliseconds |
 | batch_size | `500` | Number of rows per batch |
+| sort_order | `oldest` | Read order: `oldest` (default) or `newest` (batch mode only) |
+| tail_count | `batch_size` | For `sort_order='newest'`: number of latest records to scan per partition |
+
+`sort_order='newest'` is intentionally not supported together with `mode='stream'`.
+
+### Sort Pushdown
+
+Kafka does not provide broker-side descending scans, so the catalog uses KafkaUI-style newest semantics: tail read per partition + client-side reorder.
+
+#### WITH-based newest
+
+```sql
+select *
+from kafka#topic.orders
+with (sort_order = 'newest', tail_count = 5000)
+```
+
+Behavior:
+
+- Computes per-partition start offset as `max(beginningOffset, latestOffset - tail_count)`
+- Reads forward within those bounded splits
+- Reorders rows in memory by `timestamp DESC`, then `offset DESC` (partition as tie-break)
+
+#### ORDER BY pushdown
+
+The catalog can consume `ORDER BY` from `ISortItem` only for specific patterns on Kafka-native columns:
+
+- pushdown supported: `ORDER BY timestamp DESC`
+- pushdown supported: `ORDER BY offset DESC`
+- pushdown supported: combinations of `timestamp`/`offset` where all terms are `DESC`
+- not pushed down: any `ASC`, mixed `ASC`/`DESC`, or non-kafka columns
+
+When pushdown is supported, sort items are consumed and executed in the catalog. When not supported, sort items are left for engine-side sorting.
 
 ### Topic Columns
 

@@ -10,4 +10,5 @@
   - [Jdbc](https://github.com/kuseman/payloadbuilder/wiki/CatalogJdbc)
   - [Http](https://github.com/kuseman/payloadbuilder/wiki/CatalogHttp)
   - [Kafka](https://github.com/kuseman/payloadbuilder/wiki/CatalogKafka)
+  - [MongoDB](https://github.com/kuseman/payloadbuilder/wiki/CatalogMongoDb)
 * [Settings](https://github.com/kuseman/payloadbuilder/wiki/Settings)
