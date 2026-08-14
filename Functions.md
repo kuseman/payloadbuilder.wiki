@@ -1024,7 +1024,7 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   ```
 
   ### *string expression*
-  String expression with CSV contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/Catalogs#filesystem).
+  String expression with CSV contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/CatalogFilesystem#functions).
 
   ### Table Options
   - *columnSeparator* A string expression with a character that acts as the column separator for headers and rows. Defaults to `,`
@@ -1080,7 +1080,7 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   )
   ```
   ### *string expression*
-  String expression with JSON contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/Catalogs#filesystem)
+  String expression with JSON contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/CatalogFilesystem#functions)
 
   ### Table Options
   - *jsonPath* A string expression with a path (slash delimited) in the json from where to build rows. Note! This is NOT regular JsonPath but rather a very primitive variant that digs down through JSON objects until destination is found.
@@ -1168,7 +1168,7 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   )
   ```
   ### *string expression*
-  String expression with XML contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/Catalogs#filesystem)
+  String expression with XML contents. Note! A `java.io.Reader` / `java.io.InputStream` can be passed as an `Any` expression to stream large contents. See [Filesystem Catalog contents function](https://github.com/kuseman/payloadbuilder/wiki/CatalogFilesystem#functions)
 
   ### Table Options
   - *xmlPath* A string expression with a path (slash delimited) in the XML from where to build rows. Note! This is NOT regular XmlPath but rather a very primitive variant that digs down through XML elements until destination is found.
