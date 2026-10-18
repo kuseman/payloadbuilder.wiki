@@ -43,16 +43,18 @@ from kafka#topic
 | Name | Default | Description |
 |------|---------|-------------|
 | start | `earliest` | Start position: `earliest`, `latest`, numeric offset, ISO-8601 timestamp |
-| end | `latest` | End position: `latest`, numeric offset, ISO-8601 timestamp |
+| end | `latest` | End position: `latest`, numeric offset, ISO-8601 timestamp. In batch mode, a resolved end position beyond the partition's actual current high watermark is clamped to that high watermark, so an overly generous `end` can't turn into an indefinite wait for records that don't exist yet |
 | mode | `batch` | Execution mode: `batch` (bounded, terminates) or `stream` (continuous, never terminates) |
 | format | `json` | Value deserialization format: `json`, `avro`, `raw` |
 | on_error | `fail` | Deserialization error handling: `fail`, `skip`, `null` |
 | poll_timeout | `1000` | Kafka poll timeout in milliseconds |
 | batch_size | `500` | Number of rows per batch |
 | sort_order | `oldest` | Read order: `oldest` (default) or `newest` (batch mode only) |
-| tail_count | `batch_size` | For `sort_order='newest'`: number of latest records to scan per partition |
+| tail_count | *(required for `sort_order='newest'`)* | For `sort_order='newest'`: number of latest records to scan per partition |
 
 `sort_order='newest'` is intentionally not supported together with `mode='stream'`.
+
+`tail_count` has no default and must be specified explicitly whenever `sort_order='newest'` is used &mdash; the query fails immediately (before touching Kafka) if it's omitted. `batch_size` and `tail_count` are unrelated concepts (internal chunk size vs. how far back to read), so silently reusing `batch_size` as a `tail_count` default would be a footgun: it would quietly cap the read at a value the user never chose, based on partition count and an implementation detail. Pick `tail_count` based on how far back you actually want to look.
 
 ### Sort Pushdown
 
@@ -72,6 +74,17 @@ Behavior:
 - Reads forward within those bounded splits
 - Reorders rows in memory by `timestamp DESC`, then `offset DESC` (partition as tie-break)
 
+**Interaction with non-pushable predicates:** the `tail_count` window narrowing above is only applied when the query has no `WHERE` predicates left over for the engine to evaluate (i.e. everything was pushed down onto `partition`/`offset`/`timestamp`, see [Predicate Pushdown](#predicate-pushdown)). If the query filters on a column the catalog can't push down &mdash; `key`, `value`, `headers`, etc. &mdash; narrowing to the last `tail_count` records per partition first and filtering afterwards could silently miss matches that lie outside that window. In that case the catalog instead scans the full requested range (still ordered newest-first) so the filter sees every candidate record:
+
+```sql
+select *
+from kafka#topic.orders
+with (sort_order = 'newest', tail_count = 5000)
+where headers."x-some-flag" is not null
+```
+
+This reads the entire topic (materializing and sorting in memory), not just the last `tail_count` records &mdash; expect it to be considerably slower than the unfiltered case above. There's no way around that without a broker-side index on the filtered column, which Kafka doesn't provide.
+
 #### ORDER BY pushdown
 
 The catalog can consume `ORDER BY` from `ISortItem` only for specific patterns on Kafka-native columns:
@@ -82,6 +95,8 @@ The catalog can consume `ORDER BY` from `ISortItem` only for specific patterns o
 - not pushed down: any `ASC`, mixed `ASC`/`DESC`, or non-kafka columns
 
 When pushdown is supported, sort items are consumed and executed in the catalog. When not supported, sort items are left for engine-side sorting.
+
+**This is independent of `sort_order`/`tail_count` above.** A pushed-down `ORDER BY` only promises the returned rows will be in that order &mdash; it never narrows which rows come back. Without an explicit `sort_order='newest'`, a plain `ORDER BY timestamp DESC` (or `offset DESC`) reads the *entire* requested range, buffers it in memory, and sorts it, then pages the sorted result out in `batch_size` chunks. That's the correct, complete result set, but for a large topic it's a full materialize-and-sort, not a fast bounded read &mdash; use `sort_order='newest'` with an explicit `tail_count` instead if you only need recent activity and want the bounded, fast path.
 
 ### Topic Columns
 
@@ -168,13 +183,15 @@ and   offset < 2000
 
 #### Batch (default)
 
-End offsets are snapshotted at query start. The query reads a bounded range and terminates:
+End offsets are snapshotted at query start (and clamped to each partition's actual current high watermark, see the `end` option above). The query reads the full bounded range and terminates:
 
 ```sql
 select *
 from kafka#topic.orders
 with (start = 'earliest')
 ```
+
+A batch scan either returns the complete result set for its range or fails with an error &mdash; it never silently returns a truncated result. Internally this is judged by comparing the consumer's fetch position against each partition's target end offset (not just by counting empty polls), since a poll can legitimately return no records for a while and still be making real progress (e.g. skipping over transaction control/marker offsets). If a scan genuinely can't make progress for an extended period (broker/network issue), it throws rather than quietly returning fewer rows than actually exist.
 
 #### Stream
 
