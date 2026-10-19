@@ -26,16 +26,26 @@ The http requests can be modifed by specifying a set of table source options.
 | Option | Description | Example |
 |:-----|:------------|:--------|
 | header."header name"| Provides Http headers to the request. Each option where the first qualified part equals `header` is added as a Http request header | header."Content-Type" = 'application/json' |
-| method | Specifies which Http method that should be used. Supported methods: get/post/put/patch. Default: get | method = 'POST'
-| querypattern | Appends a dynamic/evaluated part to the query of the request. Placeholders can be added here that will hint to the framework that a column is available as predicate/index | querypattern = '/api/v1/ids/{{id}}'<br/>  This will enable column `id` to be used as a predicate or indexed column
-| bodypattern | Body to send in request. See querypattern for placeholder description. | bodypattern = \`{ "filter": { "countryCode": "${@countryCode}", "ids":[ {{id}} ] } }\` <br/>This will enable column `id` to be used as a predicate or indexed column
-| failonnon200 | Should request cause en exception on non 200 response or not. If false then a 0 rows result will be returned. Defaults to: true | failonnon200 = true
+| method | Specifies which Http method that should be used (case insensitive), ie. get/post/put/patch/delete. Default: get | method = 'POST'
+| querypattern | Appends a dynamic/evaluated part to the query of the request. Placeholders can be added here that will hint to the framework that a column is available as predicate/index. Placeholder values are URL encoded. | querypattern = '/api/v1/ids/{{id}}'<br/>  This will enable column `id` to be used as a predicate or indexed column
+| bodypattern | Body to send in request. See querypattern for placeholder description. Placeholder values are encoded according to the `Content-Type` header (JSON escaped for `application/json`, otherwise as is). If no `Content-Type` header is specified `application/json` is used. | bodypattern = \`{ "filter": { "countryCode": "${@countryCode}", "ids":[ {{id}} ] } }\` <br/>This will enable column `id` to be used as a predicate or indexed column
+| failonnon200 | Should request cause en exception on non 200 response (or a failed request, ie. connection refused) or not. If false then a 0 rows result will be returned. Defaults to: true | failonnon200 = true
+| connecttimeout | Connect timeout in milliseconds. Defaults to: 1500 | connecttimeout = 5000
+| receivetimeout | Receive (response) timeout in milliseconds. Defaults to: 15000 | receivetimeout = 60000
+| printheaders | Print the response headers to the session output (same as PRINT statements). Useful when debugging. Defaults to: false | printheaders = true
+| trustcertificate | Trust all server certificates and skip host name verification. Useful when calling HTTPS endpoints with self signed/unknown certificates (ie. `PKIX path building failed`). Can also be set for all requests of a catalog alias with a catalog property, see below. Table option takes precedence over catalog property. Defaults to: false<br/>**NOTE! This disables certificate validation, only use against trusted hosts.** | trustcertificate = true
 
 **NOTE! If placeholders are used then ALL placeholders in both query and body parts must be processed by either a predicate or an index else a Http datasource cannot be created.**
 
 **NOTE! Placeholders must be present as values in payload else predicates (WHERE/JOIN) will be evaluated to false and no result will be returned from query.**
 
 **NOTE! Only IN and EQUAL predicate types are supported.**
+
+### Catalog Properties
+
+| Property | Description | Example |
+|:-----|:------------|:--------|
+| trustCertificate | Same as table option `trustcertificate` but applies to all requests (table sources and `query` function) for the catalog alias | use http.trustCertificate = true
 
 ### Response
 
@@ -205,4 +215,4 @@ Content-Type: application/json
 
 | Name            | Type          | Description                                        | Arguments                     | Example |
 |:----------------|:--------------|:---------------------------------------------------|:------------------------------|---------|
-| query | Table | Performs a HTTP query. As with table sources this function takes a set of options to customize Http request. <br/> - **header."header-name"** See previous section <br/> - **method** See previous section <br/> - **body** Sets body to send <br/> - **failonnon200** See previous section | endpoint (string) | select * <br/>from http#query(\'http://path.to.endpoint/') x <br/> WITH<br/>(<br/>header."Accept" = 'application/json'<br/>)
+| query | Table | Performs a HTTP query. As with table sources this function takes a set of options to customize Http request. <br/> - **header."header-name"** See previous section <br/> - **method** See previous section <br/> - **body** Sets body to send <br/> - **failonnon200** See previous section <br/> - **connecttimeout** See previous section <br/> - **receivetimeout** See previous section <br/> - **printheaders** See previous section <br/> - **trustcertificate** See previous section <br/><br/>NOTE! `body` is sent as is, no mustache templating is applied. Use expressions/template strings to build dynamic bodies. | endpoint (string) | select * <br/>from http#query(\'http://path.to.endpoint/') x <br/> WITH<br/>(<br/>header."Accept" = 'application/json'<br/>)
