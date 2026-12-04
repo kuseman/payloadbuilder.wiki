@@ -55,7 +55,7 @@ Depending on Accept/Content-Type headers in request/response the stream will be 
  - text/csv will be sent to **opencsv** function.
 If non matches the response will be transformed into a single row with a body column and a headers column.
 
-Table options are forwarded to core table functions such as xmlPath/jsonPath etc.
+Table options are forwarded to core table functions such as xmlPath/jsonPath/unpivot etc. For example a JSON response that is an object keyed by ids can be returned as one row per id with `WITH (unpivot = 'entries')`, see [openjson](Functions#table-openjson).
 
 ### Mustache Templating
 

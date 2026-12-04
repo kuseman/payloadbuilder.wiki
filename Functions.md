@@ -1076,7 +1076,9 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   FROM openjson(<string expression>) x
   WITH
   (
-    jsonPath ='/path/to/rows'
+    jsonPath ='/path/to/rows',
+    unpivot = 'values' | 'entries' | 'keyvalue',
+    unpivotKey = 'Key'
   )
   ```
   ### *string expression*
@@ -1084,9 +1086,18 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
 
   ### Table Options
   - *jsonPath* A string expression with a path (slash delimited) in the json from where to build rows. Note! This is NOT regular JsonPath but rather a very primitive variant that digs down through JSON objects until destination is found.
+  - *unpivot* (since 1.18.0) A string expression that turns each field of the target JSON Object into a row. Useful when the object's keys are data (ids, order numbers, dates) rather than field names, which otherwise results in one wide row with one column per key. Applies to the object at the root, or at *jsonPath* when set. Valid values (case insensitive):
+    - `values` One row per value. Object values are expanded into columns. The keys are dropped. Same result as if the object was an array of its values.
+    - `entries` Like `values` but with a key column first.
+    - `keyvalue` Two columns, the key column and *Value*, where *Value* is the whole value in one cell (like MSSQL `OPENJSON` without a `WITH` clause).
+
+    When the target is a JSON Array the key is the item's 0-based index, and `values` gives the same result as no *unpivot*. When the target is a scalar the key is null. Only the first root JSON value is unpivoted; in a stream of several JSON documents in a row the rest are skipped.
+  - *unpivotKey* (since 1.18.0) Name of the key column, default *Key*. Only allowed with *unpivot* `entries` or `keyvalue`, and cannot be *Value*.
 
   ### Result Schema
   - Schema will be all **Any** columns with the names found in target json. A JSON Object will be transformed into a row a JSON Array will be transformed into multiple rows. If a pointer targets an array with mixed types and not all JSON Objects a single column named *Value* will be present with all values found.
+  - With *unpivot* the fields of the target object are treated like array items: the columns are the union of the values' fields (so a batch where all values are empty objects has no value columns). If not all values are JSON Objects a single *Value* column is used. With `entries` and `keyvalue` the key column comes first. In `entries`, a field with the same name as the key column (ignoring case) is hidden; use *unpivotKey* to see both.
+  - NOTE! Columns are calculated per batch, so with differently shaped values two batches of the same result can have different columns.
 
   ### Example
 
@@ -1151,6 +1162,54 @@ NOTE! Input types that is not **Array** or **Table** are returned as is since th
   }, {
   "key" : null,
   "key2" : 456
+  } ]
+  ```
+
+  Unpivot an object keyed by data. Without *unpivot* this would be one row with the columns *1000-01* and *1000-02*.
+  ```SQL
+  SELECT *
+  FROM openjson('{ "1000-01": { "status": "shipped", "amount": 10 }, "1000-02": { "status": "open", "amount": 20 } }')
+  WITH ( unpivot = 'values' )
+  ```
+  ```JSON
+  [ {
+  "status" : "shipped",
+  "amount" : 10
+  }, {
+  "status" : "open",
+  "amount" : 20
+  } ]
+  ```
+
+  Include the keys with a custom key column name
+  ```SQL
+  SELECT *
+  FROM openjson('{ "orders": { "1000-01": { "status": "shipped" }, "1000-02": { "status": "open" } } }')
+  WITH ( jsonPath = '/orders', unpivot = 'entries', unpivotKey = 'orderNo' )
+  ```
+  ```JSON
+  [ {
+  "orderNo" : "1000-01",
+  "status" : "shipped"
+  }, {
+  "orderNo" : "1000-02",
+  "status" : "open"
+  } ]
+  ```
+
+  Keep each value whole in a single cell
+  ```SQL
+  SELECT *
+  FROM openjson('{ "1000-01": { "status": "shipped" }, "1000-02": { "status": "open" } }')
+  WITH ( unpivot = 'keyvalue' )
+  ```
+  ```JSON
+  [ {
+  "Key" : "1000-01",
+  "Value" : { "status" : "shipped" }
+  }, {
+  "Key" : "1000-02",
+  "Value" : { "status" : "open" }
   } ]
   ```
 
